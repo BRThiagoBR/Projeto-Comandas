@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111210" />
+  <title>Espetinho — Central</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<!-- data-page identifica a tela para o script.js -->
+<body data-page="central">
+
+  <!-- ===== HEADER ===== -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">🔥</div>
+      <div>
+        <div class="logo-text">Espet<span>inho</span></div>
+        <div class="logo-sub">Sistema de Comandas</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span class="header-badge">Central</span>
+      <a href="index.html" class="nav-link" title="Ir para o garçom">
+        📋 Garçom
+      </a>
+    </div>
+  </header>
+
+  <!-- ===== CONTAINER PRINCIPAL ===== -->
+  <main class="container wide">
+
+    <!-- Estatísticas rápidas -->
+    <div class="stats-bar mt-16">
+      <div class="stat-chip amber">
+        <div>
+          <div class="stat-chip-label">Total</div>
+          <div class="stat-chip-value" id="stat-total">0</div>
+        </div>
+      </div>
+      <div class="stat-chip">
+        <div>
+          <div class="stat-chip-label">Em Preparo</div>
+          <div class="stat-chip-value" id="stat-em-preparo">0</div>
+        </div>
+      </div>
+      <div class="stat-chip green">
+        <div>
+          <div class="stat-chip-label">Prontos</div>
+          <div class="stat-chip-value" id="stat-prontos">0</div>
+        </div>
+      </div>
+      <div class="stat-chip gold">
+        <div>
+          <div class="stat-chip-label">Faturamento</div>
+          <div class="stat-chip-value" id="stat-faturamento">R$ 0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtros por status -->
+    <div class="filter-tabs">
+      <button class="filter-tab active" data-filter="todos">Todos</button>
+      <button class="filter-tab" data-filter="em-preparo">Em Preparo</button>
+      <button class="filter-tab" data-filter="pronto">Prontos</button>
+      <button class="filter-tab" data-filter="finalizado">Finalizados</button>
+    </div>
+
+    <!-- Grid de comandas (preenchido pelo JavaScript) -->
+    <div class="comandas-grid" id="comandas-grid">
+      <!-- Renderizado pelo script.js -->
+    </div>
+
+    <!-- Espaço extra no final -->
+    <div style="height: 32px;"></div>
+
+  </main>
+
+  <!-- Container de notificações (Toast) -->
+  <div id="toast-container"></div>
+
+  <script src="js/script.js"></script>
+</body>
+</html>

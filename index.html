@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111210" />
+  <title>Espetinho — Garçom</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<!-- data-page identifica a tela para o script.js -->
+<body data-page="garcom">
+
+  <!-- ===== HEADER ===== -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">🔥</div>
+      <div>
+        <div class="logo-text">Espet<span>inho</span></div>
+        <div class="logo-sub">Sistema de Comandas</div>
+      </div>
+    </div>
+    <a href="central.html" class="nav-link" title="Ir para a central">
+      🖥️ Central
+    </a>
+  </header>
+
+  <!-- ===== CONTAINER PRINCIPAL ===== -->
+  <main class="container">
+
+    <!-- Seção: Nome do Cliente -->
+    <section class="section mt-16">
+      <div class="section-label">Cliente</div>
+      <div class="input-group">
+        <span class="input-icon">👤</span>
+        <input
+          type="text"
+          id="input-cliente"
+          class="input-field"
+          placeholder="Nome do cliente..."
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          maxlength="60"
+        />
+      </div>
+    </section>
+
+    <!-- Seção: Produtos -->
+    <section class="section">
+      <div class="section-label">Cardápio</div>
+      <!-- Preenchido pelo JavaScript -->
+      <div class="products-grid" id="lista-produtos"></div>
+    </section>
+
+    <!-- Seção: Pedido atual -->
+    <section class="section">
+      <div class="section-label">Pedido Atual</div>
+
+      <!-- Itens adicionados (preenchido pelo JS) -->
+      <div class="card">
+        <div id="lista-itens">
+          <!-- Renderizado pelo script.js -->
+        </div>
+      </div>
+
+      <!-- Totais -->
+      <div class="order-footer mt-8">
+        <div class="total-row">
+          <span class="total-label">Itens</span>
+          <span class="total-value" id="total-qtd">0</span>
+        </div>
+        <div class="total-row grand">
+          <span class="total-label">Total</span>
+          <span class="total-value" id="total-valor">R$ 0,00</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção: Ações -->
+    <section class="section">
+      <div class="actions">
+        <button class="btn btn-secondary" id="btn-limpar">
+          🗑 Limpar
+        </button>
+        <button class="btn btn-primary" id="btn-enviar">
+          🔥 Enviar Pedido
+        </button>
+      </div>
+    </section>
+
+    <!-- Espaço extra no final para o scroll -->
+    <div style="height: 32px;"></div>
+
+  </main>
+
+  <!-- Container de notificações (Toast) -->
+  <div id="toast-container"></div>
+
+  <script src="js/script.js"></script>
+</body>
+</html>
