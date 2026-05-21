@@ -3,83 +3,163 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#111210" />
+  <meta name="theme-color" content="#0e0f0d" />
   <title>Espetinho — Central</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 
-<!-- data-page identifica a tela para o script.js -->
-<body data-page="central">
+<body>
 
-  <!-- ===== HEADER ===== -->
+  <!-- ======================================================
+       HEADER
+  ======================================================= -->
   <header class="header">
     <div class="logo">
-      <div class="logo-icon">🔥</div>
+      <div class="logo-mark">🔥</div>
       <div>
-        <div class="logo-text">Espet<span>inho</span></div>
-        <div class="logo-sub">Sistema de Comandas</div>
+        <div class="logo-text">Espet<em>inho</em></div>
+        <span class="logo-badge">Central</span>
       </div>
     </div>
-    <div style="display:flex; align-items:center; gap:12px;">
-      <span class="header-badge">Central</span>
-      <a href="index.html" class="nav-link" title="Ir para o garçom">
-        📋 Garçom
-      </a>
+    <div class="header-right">
+      <!-- Alertas -->
+      <div class="btn-alertas-wrap">
+        <button class="btn-alertas" id="btn-alertas" title="Notificações">🔔</button>
+        <span id="alertas-badge" class="hidden"></span>
+      </div>
+      <a href="index.html" class="nav-link">📋 Garçom</a>
     </div>
   </header>
 
-  <!-- ===== CONTAINER PRINCIPAL ===== -->
+  <!-- Painel de alertas -->
+  <div class="painel-alertas hidden" id="painel-alertas">
+    <div class="alertas-header">
+      <span class="alertas-title">🔔 Notificações</span>
+      <button class="btn-limpar-alertas" id="btn-limpar-alertas">Limpar tudo</button>
+    </div>
+    <div id="alertas-lista"></div>
+  </div>
+
+  <!-- ======================================================
+       CONTEÚDO PRINCIPAL
+  ======================================================= -->
   <main class="container wide">
 
-    <!-- Estatísticas rápidas -->
-    <div class="stats-bar mt-16">
-      <div class="stat-chip amber">
-        <div>
-          <div class="stat-chip-label">Total</div>
-          <div class="stat-chip-value" id="stat-total">0</div>
-        </div>
+    <!-- ── ESTATÍSTICAS ── -->
+    <div class="stats-row" style="margin-top: 16px;">
+      <div class="stat-chip fire">
+        <div class="stat-chip-label">Abertas</div>
+        <div class="stat-chip-value" id="stat-abertas">0</div>
       </div>
       <div class="stat-chip">
-        <div>
-          <div class="stat-chip-label">Em Preparo</div>
-          <div class="stat-chip-value" id="stat-em-preparo">0</div>
-        </div>
+        <div class="stat-chip-label">Em Preparo</div>
+        <div class="stat-chip-value" id="stat-preparo">0</div>
       </div>
       <div class="stat-chip green">
-        <div>
-          <div class="stat-chip-label">Prontos</div>
-          <div class="stat-chip-value" id="stat-prontos">0</div>
-        </div>
+        <div class="stat-chip-label">Prontas</div>
+        <div class="stat-chip-value" id="stat-prontas">0</div>
       </div>
       <div class="stat-chip gold">
-        <div>
-          <div class="stat-chip-label">Faturamento</div>
-          <div class="stat-chip-value" id="stat-faturamento">R$ 0</div>
-        </div>
+        <div class="stat-chip-label">Faturamento</div>
+        <div class="stat-chip-value" id="stat-faturamento">R$ 0</div>
       </div>
     </div>
 
-    <!-- Filtros por status -->
-    <div class="filter-tabs">
-      <button class="filter-tab active" data-filter="todos">Todos</button>
-      <button class="filter-tab" data-filter="em-preparo">Em Preparo</button>
-      <button class="filter-tab" data-filter="pronto">Prontos</button>
-      <button class="filter-tab" data-filter="finalizado">Finalizados</button>
+    <!-- ── ABAS ── -->
+    <div class="tabs">
+      <button class="tab-btn active" data-aba="comandas">Comandas</button>
+      <button class="tab-btn" data-aba="cardapio">Cardápio</button>
+      <button class="tab-btn" data-aba="finalizadas">Finalizadas</button>
     </div>
 
-    <!-- Grid de comandas (preenchido pelo JavaScript) -->
-    <div class="comandas-grid" id="comandas-grid">
-      <!-- Renderizado pelo script.js -->
+    <!-- ════════════════════════════════════════════════════
+         PAINEL: COMANDAS ABERTAS
+    ════════════════════════════════════════════════════ -->
+    <div id="painel-comandas">
+
+      <!-- Busca -->
+      <div class="busca-wrap">
+        <span class="busca-icon">🔍</span>
+        <input
+          type="text"
+          id="input-busca"
+          class="busca-input"
+          placeholder="Buscar por nome do cliente..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="grid-comandas" id="grid-comandas">
+        <!-- Preenchido pelo central.js -->
+      </div>
     </div>
 
-    <!-- Espaço extra no final -->
-    <div style="height: 32px;"></div>
+    <!-- ════════════════════════════════════════════════════
+         PAINEL: CARDÁPIO
+    ════════════════════════════════════════════════════ -->
+    <div id="painel-cardapio" class="hidden">
+      <div class="cardapio-wrapper">
+
+        <!-- Form de edição inline (aparece ao clicar em editar) -->
+        <div class="form-edicao hidden" id="form-edicao">
+          <div class="form-edicao-titulo">✏️ Editar Produto</div>
+          <input type="hidden" id="edit-id" />
+          <div class="form-edicao-row">
+            <input type="text" id="edit-emoji" class="input-bare" placeholder="🍢" maxlength="4" />
+            <input type="text" id="edit-nome"  class="input-bare" placeholder="Nome do produto" maxlength="50" />
+            <input type="number" id="edit-preco" class="input-bare" placeholder="Preço" min="0" step="0.50" />
+          </div>
+          <div class="form-edicao-btns">
+            <button class="btn btn-primary" id="btn-salvar-edicao">✓ Salvar</button>
+            <button class="btn btn-secondary" id="btn-cancelar-edicao">Cancelar</button>
+          </div>
+        </div>
+
+        <!-- Form de novo produto -->
+        <div class="form-novo-produto">
+          <div class="form-titulo">+ Novo Produto</div>
+          <div class="form-row">
+            <input type="text"   id="novo-emoji" class="input-bare" placeholder="🍢" maxlength="4" />
+            <input type="text"   id="novo-nome"  class="input-bare" placeholder="Nome do produto" maxlength="50" />
+            <input type="number" id="novo-preco" class="input-bare" placeholder="Preço (R$)" min="0" step="0.50" />
+          </div>
+          <button class="btn btn-primary" id="btn-add-produto" style="width:100%;">+ Adicionar ao cardápio</button>
+        </div>
+
+        <!-- Lista dos produtos cadastrados -->
+        <div>
+          <div class="section-label">Produtos cadastrados</div>
+          <div class="lista-cardapio" id="lista-cardapio">
+            <!-- Preenchido pelo central.js -->
+          </div>
+        </div>
+
+      </div><!-- /cardapio-wrapper -->
+    </div><!-- /painel-cardapio -->
+
+    <!-- ════════════════════════════════════════════════════
+         PAINEL: FINALIZADAS
+    ════════════════════════════════════════════════════ -->
+    <div id="painel-finalizadas" class="hidden">
+      <div class="grid-comandas" id="lista-finalizadas">
+        <!-- Preenchido pelo central.js -->
+      </div>
+      <div style="margin-top: 14px; text-align: right;">
+        <button class="btn btn-ghost" id="btn-limpar-finalizadas">🗑 Limpar histórico</button>
+      </div>
+    </div>
+
+    <!-- Espaço extra -->
+    <div style="height: 40px;"></div>
 
   </main>
 
-  <!-- Container de notificações (Toast) -->
+  <!-- Toast container -->
   <div id="toast-container"></div>
 
-  <script src="js/script.js"></script>
+  <!-- Scripts -->
+  <script src="js/core.js"></script>
+  <script src="js/central.js"></script>
+
 </body>
 </html>
