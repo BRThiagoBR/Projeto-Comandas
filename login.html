@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0e0f0d" />
+  <title>Espetinho — Login</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/login.css" />
+</head>
+<body class="login-body">
+
+  <div class="login-wrap">
+
+    <!-- Logo -->
+    <div class="login-logo">
+      <div class="login-logo-mark">🔥</div>
+      <h1 class="login-title">Espet<em>inho</em></h1>
+      <p class="login-sub">Sistema de Comandas</p>
+    </div>
+
+    <!-- Seleção de perfil -->
+    <div class="perfil-grid" id="perfil-grid">
+      <button class="perfil-btn" data-perfil="garcom">
+        <span class="perfil-icon">🧑‍🍳</span>
+        <span class="perfil-label">Garçom</span>
+        <span class="perfil-hint">Gerenciar pedidos</span>
+      </button>
+      <button class="perfil-btn" data-perfil="central">
+        <span class="perfil-icon">🖥️</span>
+        <span class="perfil-label">Central</span>
+        <span class="perfil-hint">Controle geral</span>
+      </button>
+    </div>
+
+    <!-- Formulário de senha (oculto até clicar) -->
+    <div class="login-form hidden" id="login-form">
+      <div class="form-perfil-info" id="form-perfil-info"></div>
+
+      <div class="form-field">
+        <label class="form-label" for="input-senha">Senha de acesso</label>
+        <div class="senha-wrap">
+          <input
+            type="password"
+            id="input-senha"
+            class="form-input"
+            placeholder="Digite a senha..."
+            maxlength="20"
+            autocomplete="off"
+          />
+          <button class="btn-toggle-senha" id="btn-toggle-senha" type="button">👁</button>
+        </div>
+        <p class="form-error hidden" id="form-error">Senha incorreta. Tente novamente.</p>
+      </div>
+
+      <button class="btn-entrar" id="btn-entrar">Entrar →</button>
+      <button class="btn-voltar" id="btn-voltar">← Voltar</button>
+    </div>
+
+    <p class="login-footer">Espetinho v3 · 2026</p>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script>
+    let perfilSelecionado = null;
+
+    // Se já estiver logado, redireciona direto
+    (function() {
+      const s = sessionStorage.getItem('esp_sessao');
+      if (s === 'garcom')  { window.location.href = 'index.html';   }
+      if (s === 'central') { window.location.href = 'central.html'; }
+    })();
+
+    // Clique nos botões de perfil
+    document.querySelectorAll('.perfil-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        perfilSelecionado = btn.dataset.perfil;
+
+        const labels = { garcom: '🧑‍🍳 Garçom', central: '🖥️ Central' };
+        document.getElementById('form-perfil-info').innerHTML =
+          `<span class="fp-tag">${labels[perfilSelecionado]}</span>`;
+
+        document.getElementById('perfil-grid').classList.add('hidden');
+        document.getElementById('login-form').classList.remove('hidden');
+        document.getElementById('input-senha').focus();
+        document.getElementById('form-error').classList.add('hidden');
+        document.getElementById('input-senha').value = '';
+      });
+    });
+
+    // Voltar
+    document.getElementById('btn-voltar').addEventListener('click', () => {
+      perfilSelecionado = null;
+      document.getElementById('perfil-grid').classList.remove('hidden');
+      document.getElementById('login-form').classList.add('hidden');
+    });
+
+    // Mostrar/ocultar senha
+    document.getElementById('btn-toggle-senha').addEventListener('click', () => {
+      const inp = document.getElementById('input-senha');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+
+    // Entrar
+    function tentarLogin() {
+      const senha  = document.getElementById('input-senha').value;
+      const erro   = document.getElementById('form-error');
+      const correto = SENHAS[perfilSelecionado];
+
+      if (senha === correto) {
+        setSessao(perfilSelecionado);
+        const destino = perfilSelecionado === 'garcom' ? 'index.html' : 'central.html';
+        window.location.href = destino;
+      } else {
+        erro.classList.remove('hidden');
+        document.getElementById('input-senha').value = '';
+        document.getElementById('input-senha').focus();
+        // Animação de shake
+        const inp = document.getElementById('input-senha').parentElement;
+        inp.classList.add('shake');
+        setTimeout(() => inp.classList.remove('shake'), 500);
+      }
+    }
+
+    document.getElementById('btn-entrar').addEventListener('click', tentarLogin);
+    document.getElementById('input-senha').addEventListener('keydown', e => {
+      if (e.key === 'Enter') tentarLogin();
+    });
+  </script>
+</body>
+</html>

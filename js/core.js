@@ -1,20 +1,27 @@
 // ============================================================
-//  ESPETINHO — Core (compartilhado entre garçom e central)
-//  Gerencia localStorage, modelo de dados e eventos internos
+//  ESPETINHO v3 — Core
+//  Dados, lógica de negócio e helpers compartilhados
 // ============================================================
 
 // ------------------------------------------------------------
-//  CHAVES DO localStorage
+//  CHAVES localStorage
 // ------------------------------------------------------------
 const LS = {
-  COMANDAS:  'esp_comandas',
-  CARDAPIO:  'esp_cardapio',
-  ALERTAS:   'esp_alertas',
-  SYNC:      'esp_sync',        // timestamp de última alteração
+  COMANDAS:       'esp_comandas',
+  CARDAPIO:       'esp_cardapio',
+  NOTIF_GARCOM:   'esp_notif_garcom',   // notificações só do garçom
+  NOTIF_CENTRAL:  'esp_notif_central',  // notificações só da central
+  SYNC:           'esp_sync',
+  SESSAO:         'esp_sessao',         // 'garcom' | 'central'
 };
 
 // ------------------------------------------------------------
-//  CARDÁPIO PADRÃO (usado na primeira execução)
+//  SENHAS
+// ------------------------------------------------------------
+const SENHAS = { garcom: 'G2026', central: 'C2026' };
+
+// ------------------------------------------------------------
+//  CARDÁPIO PADRÃO
 // ------------------------------------------------------------
 const CARDAPIO_PADRAO = [
   { id: 1, nome: 'Espeto de Carne',  emoji: '🥩', preco: 10.00, ativo: true },
@@ -25,7 +32,7 @@ const CARDAPIO_PADRAO = [
 ];
 
 // ------------------------------------------------------------
-//  STATUS
+//  STATUS DE COMANDA
 // ------------------------------------------------------------
 const STATUS = {
   ABERTA:     'aberta',
@@ -41,9 +48,42 @@ const STATUS_LABEL = {
   [STATUS.FINALIZADA]: 'Finalizada',
 };
 
-// ------------------------------------------------------------
-//  HELPERS DE LEITURA / ESCRITA
-// ------------------------------------------------------------
+// STATUS DE ITEM dentro de uma comanda
+const ITEM_STATUS = {
+  NOVO:   'novo',    // recém adicionado
+  PRONTO: 'pronto',  // central marcou como pronto
+};
+
+// ============================================================
+//  AUTENTICAÇÃO
+// ============================================================
+
+function getSessao() {
+  return sessionStorage.getItem(LS.SESSAO);
+}
+
+function setSessao(perfil) {
+  sessionStorage.setItem(LS.SESSAO, perfil);
+}
+
+function encerrarSessao() {
+  sessionStorage.removeItem(LS.SESSAO);
+  window.location.href = 'login.html';
+}
+
+/** Protege a página — redireciona se não estiver logado com o perfil correto */
+function exigirLogin(perfilEsperado) {
+  const sessao = getSessao();
+  if (!sessao || sessao !== perfilEsperado) {
+    window.location.href = 'login.html';
+    return false;
+  }
+  return true;
+}
+
+// ============================================================
+//  LEITURA / ESCRITA GENÉRICA
+// ============================================================
 
 function lerComandas() {
   try { return JSON.parse(localStorage.getItem(LS.COMANDAS)) || []; }
@@ -60,7 +100,6 @@ function lerCardapio() {
     const c = JSON.parse(localStorage.getItem(LS.CARDAPIO));
     if (c && c.length) return c;
   } catch {}
-  // Inicializa com padrão se vazio
   salvarCardapio(CARDAPIO_PADRAO);
   return CARDAPIO_PADRAO;
 }
@@ -70,127 +109,182 @@ function salvarCardapio(arr) {
   dispararSync();
 }
 
-function lerAlertas() {
-  try { return JSON.parse(localStorage.getItem(LS.ALERTAS)) || []; }
-  catch { return []; }
-}
-
-function salvarAlertas(arr) {
-  localStorage.setItem(LS.ALERTAS, JSON.stringify(arr));
-}
-
-// Dispara um evento de sincronização para outras abas
 function dispararSync() {
   localStorage.setItem(LS.SYNC, Date.now().toString());
 }
 
-// ------------------------------------------------------------
-//  OPERAÇÕES DE COMANDAS
-// ------------------------------------------------------------
+// ============================================================
+//  NOTIFICAÇÕES SEPARADAS POR PERFIL
+// ============================================================
 
-/** Cria uma nova comanda para o cliente e retorna ela */
+function lerNotifs(perfil) {
+  const key = perfil === 'garcom' ? LS.NOTIF_GARCOM : LS.NOTIF_CENTRAL;
+  try { return JSON.parse(localStorage.getItem(key)) || []; }
+  catch { return []; }
+}
+
+function salvarNotifs(perfil, arr) {
+  const key = perfil === 'garcom' ? LS.NOTIF_GARCOM : LS.NOTIF_CENTRAL;
+  localStorage.setItem(key, JSON.stringify(arr.slice(0, 40)));
+}
+
+/**
+ * Registra notificação para um ou mais perfis
+ * @param {string} msg
+ * @param {'info'|'success'|'warning'|'error'} tipo
+ * @param {'garcom'|'central'|'ambos'} destino
+ */
+function registrarNotif(msg, tipo = 'info', destino = 'ambos') {
+  const notif = {
+    id:   Date.now() + Math.random(),
+    msg,
+    tipo,
+    lida: false,
+    hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+  };
+
+  const alvos = destino === 'ambos' ? ['garcom', 'central'] : [destino];
+  alvos.forEach(perfil => {
+    const lista = lerNotifs(perfil);
+    lista.unshift(notif);
+    salvarNotifs(perfil, lista);
+  });
+}
+
+function marcarNotifsLidas(perfil) {
+  const lista = lerNotifs(perfil).map(n => ({ ...n, lida: true }));
+  salvarNotifs(perfil, lista);
+}
+
+function limparNotifs(perfil) {
+  salvarNotifs(perfil, []);
+}
+
+// ============================================================
+//  COMANDAS — CRUD
+// ============================================================
+
 function criarComanda(nomeCliente) {
   const comandas = lerComandas();
   const nova = {
-    id:        Date.now(),
-    numero:    gerarNumero(comandas),
-    cliente:   nomeCliente.trim(),
-    itens:     [],               // { produtoId, nome, preco, quantidade }
-    status:    STATUS.ABERTA,
-    total:     0,
-    criadaEm:  new Date().toISOString(),
+    id:           Date.now(),
+    numero:       gerarNumero(comandas),
+    cliente:      nomeCliente.trim(),
+    itens:        [],   // { produtoId, nome, preco, quantidade, status: ITEM_STATUS }
+    status:       STATUS.ABERTA,
+    total:        0,
+    criadaEm:     new Date().toISOString(),
     atualizadaEm: new Date().toISOString(),
   };
   comandas.push(nova);
   salvarComandas(comandas);
-  registrarAlerta(`Comanda de ${nova.cliente} criada.`, 'info');
+
+  registrarNotif(`Nova comanda criada: ${nova.cliente}`, 'info', 'central');
   return nova;
 }
 
-/** Adiciona ou incrementa um item em uma comanda existente */
 function adicionarItemComanda(comandaId, produto, quantidade = 1) {
   const comandas = lerComandas();
   const idx = comandas.findIndex(c => c.id === comandaId);
   if (idx === -1) return null;
 
-  const comanda = comandas[idx];
-  const itemIdx = comanda.itens.findIndex(i => i.produtoId === produto.id);
+  const comanda  = comandas[idx];
+  // Procura item com mesmo produto E mesmo status "novo" (novos podem ser agrupados)
+  const itemIdx  = comanda.itens.findIndex(
+    i => i.produtoId === produto.id && i.itemStatus === ITEM_STATUS.NOVO
+  );
 
   if (itemIdx !== -1) {
     comanda.itens[itemIdx].quantidade += quantidade;
   } else {
     comanda.itens.push({
+      itemId:     Date.now() + Math.random(),
       produtoId:  produto.id,
       nome:       produto.nome,
       preco:      produto.preco,
-      quantidade: quantidade,
+      quantidade,
+      itemStatus: ITEM_STATUS.NOVO,
     });
   }
 
-  comanda.total = calcularTotal(comanda.itens);
+  comanda.total        = calcularTotal(comanda.itens);
   comanda.atualizadaEm = new Date().toISOString();
   salvarComandas(comandas);
+
+  registrarNotif(`Novo pedido na comanda de ${comanda.cliente}: ${produto.nome}`, 'info', 'central');
   return comanda;
 }
 
-/** Altera a quantidade de um item (remove se chegar a 0) */
-function alterarQuantidadeItem(comandaId, produtoId, delta) {
+function alterarQuantidadeItem(comandaId, itemId, delta) {
+  const comandas = lerComandas();
+  const cIdx = comandas.findIndex(c => c.id === comandaId);
+  if (cIdx === -1) return;
+
+  const comanda = comandas[cIdx];
+  const iIdx    = comanda.itens.findIndex(i => i.itemId === itemId);
+  if (iIdx === -1) return;
+
+  comanda.itens[iIdx].quantidade += delta;
+  if (comanda.itens[iIdx].quantidade <= 0) comanda.itens.splice(iIdx, 1);
+
+  comanda.total        = calcularTotal(comanda.itens);
+  comanda.atualizadaEm = new Date().toISOString();
+  salvarComandas(comandas);
+}
+
+/** Marca todos os itens "novos" de uma comanda como prontos */
+function marcarItensProntos(comandaId) {
   const comandas = lerComandas();
   const idx = comandas.findIndex(c => c.id === comandaId);
   if (idx === -1) return;
 
   const comanda = comandas[idx];
-  const itemIdx = comanda.itens.findIndex(i => i.produtoId === produtoId);
-  if (itemIdx === -1) return;
+  let algumMarcado = false;
 
-  comanda.itens[itemIdx].quantidade += delta;
-  if (comanda.itens[itemIdx].quantidade <= 0) {
-    comanda.itens.splice(itemIdx, 1);
-  }
-  comanda.total = calcularTotal(comanda.itens);
+  comanda.itens.forEach(item => {
+    if (item.itemStatus === ITEM_STATUS.NOVO) {
+      item.itemStatus = ITEM_STATUS.PRONTO;
+      algumMarcado = true;
+    }
+  });
+
+  comanda.status       = STATUS.PRONTO;
   comanda.atualizadaEm = new Date().toISOString();
   salvarComandas(comandas);
+
+  if (algumMarcado) {
+    registrarNotif(`Pedido de ${comanda.cliente} está pronto! ✓`, 'success', 'garcom');
+    registrarNotif(`Pedido de ${comanda.cliente} marcado como pronto.`, 'success', 'central');
+  }
 }
 
-/** Atualiza o status de uma comanda */
+/** Apenas atualiza o status da comanda (sem mexer nos itens) */
 function atualizarStatusComanda(comandaId, novoStatus) {
   const comandas = lerComandas();
   const idx = comandas.findIndex(c => c.id === comandaId);
   if (idx === -1) return;
 
-  const comanda = comandas[idx];
-  const anterior = comanda.status;
-  comanda.status = novoStatus;
+  const comanda    = comandas[idx];
+  comanda.status   = novoStatus;
   comanda.atualizadaEm = new Date().toISOString();
   salvarComandas(comandas);
 
-  // Alerta automático por mudança de status
-  const label = STATUS_LABEL[novoStatus] || novoStatus;
-  if (novoStatus === STATUS.PRONTO) {
-    registrarAlerta(`Pedido de ${comanda.cliente} está pronto! ✓`, 'success');
+  if (novoStatus === STATUS.PREPARO) {
+    registrarNotif(`Pedido de ${comanda.cliente} entrou em preparo...`, 'warning', 'garcom');
   } else if (novoStatus === STATUS.FINALIZADA) {
-    registrarAlerta(`Comanda de ${comanda.cliente} foi finalizada.`, 'info');
-  } else if (novoStatus === STATUS.PREPARO) {
-    registrarAlerta(`Pedido de ${comanda.cliente} em preparo...`, 'warning');
+    registrarNotif(`Comanda de ${comanda.cliente} foi finalizada.`, 'info', 'garcom');
+    registrarNotif(`Comanda de ${comanda.cliente} finalizada.`, 'info', 'central');
   }
 }
 
-/** Remove uma comanda (só usada para limpar histórico) */
-function excluirComanda(comandaId) {
-  const comandas = lerComandas().filter(c => c.id !== comandaId);
-  salvarComandas(comandas);
-}
-
-/** Limpa todas as comandas finalizadas */
 function limparFinalizadas() {
   const ativas = lerComandas().filter(c => c.status !== STATUS.FINALIZADA);
   salvarComandas(ativas);
-  registrarAlerta('Histórico de finalizadas limpo.', 'info');
 }
 
-// ------------------------------------------------------------
-//  OPERAÇÕES DE CARDÁPIO
-// ------------------------------------------------------------
+// ============================================================
+//  CARDÁPIO
+// ============================================================
 
 function proximoIdCardapio() {
   const c = lerCardapio();
@@ -199,13 +293,7 @@ function proximoIdCardapio() {
 
 function adicionarProduto(nome, preco, emoji) {
   const cardapio = lerCardapio();
-  cardapio.push({
-    id:    proximoIdCardapio(),
-    nome:  nome.trim(),
-    preco: parseFloat(preco),
-    emoji: emoji || '🍢',
-    ativo: true,
-  });
+  cardapio.push({ id: proximoIdCardapio(), nome: nome.trim(), preco: parseFloat(preco), emoji: emoji || '🍢', ativo: true });
   salvarCardapio(cardapio);
 }
 
@@ -213,46 +301,17 @@ function editarProduto(id, nome, preco, emoji) {
   const cardapio = lerCardapio();
   const idx = cardapio.findIndex(p => p.id === id);
   if (idx === -1) return;
-  cardapio[idx].nome  = nome.trim();
-  cardapio[idx].preco = parseFloat(preco);
-  cardapio[idx].emoji = emoji || cardapio[idx].emoji;
+  cardapio[idx] = { ...cardapio[idx], nome: nome.trim(), preco: parseFloat(preco), emoji: emoji || cardapio[idx].emoji };
   salvarCardapio(cardapio);
 }
 
 function removerProduto(id) {
-  const cardapio = lerCardapio().filter(p => p.id !== id);
-  salvarCardapio(cardapio);
+  salvarCardapio(lerCardapio().filter(p => p.id !== id));
 }
 
-// ------------------------------------------------------------
-//  ALERTAS
-// ------------------------------------------------------------
-
-function registrarAlerta(msg, tipo = 'info') {
-  const alertas = lerAlertas();
-  alertas.unshift({
-    id:   Date.now(),
-    msg,
-    tipo, // info | success | warning | error
-    lido: false,
-    hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-  });
-  // Mantém no máximo 30 alertas
-  salvarAlertas(alertas.slice(0, 30));
-}
-
-function marcarAlertasLidos() {
-  const alertas = lerAlertas().map(a => ({ ...a, lido: true }));
-  salvarAlertas(alertas);
-}
-
-function limparAlertas() {
-  salvarAlertas([]);
-}
-
-// ------------------------------------------------------------
-//  CÁLCULOS
-// ------------------------------------------------------------
+// ============================================================
+//  CÁLCULOS & FORMATAÇÃO
+// ============================================================
 
 function calcularTotal(itens) {
   return itens.reduce((s, i) => s + i.preco * i.quantidade, 0);
@@ -267,27 +326,23 @@ function formatarHora(iso) {
   return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
 
-// ------------------------------------------------------------
-//  NÚMERO SEQUENCIAL DA COMANDA
-// ------------------------------------------------------------
-
 function gerarNumero(comandas) {
   if (!comandas.length) return 1;
   return Math.max(...comandas.map(c => c.numero || 0)) + 1;
 }
 
-// ------------------------------------------------------------
-//  TOAST VISUAL (inline na página)
-// ------------------------------------------------------------
+// ============================================================
+//  TOAST
+// ============================================================
 
 function showToast(msg, tipo = 'info') {
   const container = document.getElementById('toast-container');
   if (!container) return;
-  const icons = { success: '✓', error: '✕', info: '●', warning: '!' };
+  const icons = { success: '✓', error: '✕', info: 'i', warning: '!' };
   const el = document.createElement('div');
   el.className = `toast toast-${tipo}`;
-  el.innerHTML = `<span class="toast-icon">${icons[tipo] || '●'}</span><span class="toast-msg">${msg}</span>`;
+  el.innerHTML = `<span class="toast-icon">${icons[tipo] || 'i'}</span><span class="toast-msg">${msg}</span>`;
   container.appendChild(el);
-  setTimeout(() => el.classList.add('toast-hide'), 2800);
-  setTimeout(() => el.remove(), 3200);
+  setTimeout(() => el.classList.add('toast-hide'), 2600);
+  setTimeout(() => el.remove(), 3000);
 }

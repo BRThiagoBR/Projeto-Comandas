@@ -7,12 +7,9 @@
   <title>Espetinho — Garçom</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
-
 <body>
 
-  <!-- ======================================================
-       HEADER
-  ======================================================= -->
+  <!-- HEADER -->
   <header class="header">
     <div class="logo">
       <div class="logo-mark">🔥</div>
@@ -22,51 +19,43 @@
       </div>
     </div>
     <div class="header-right">
-      <!-- Botão de alertas -->
-      <div class="btn-alertas-wrap">
-        <button class="btn-alertas" id="btn-alertas" title="Notificações">🔔</button>
-        <span id="alertas-badge" class="hidden"></span>
+      <!-- Notificações -->
+      <div class="notif-wrap">
+        <button class="btn-notif-icon" id="btn-notif" title="Notificações">🔔</button>
+        <span id="notif-badge" class="notif-badge hidden"></span>
       </div>
-      <a href="central.html" class="nav-link">🖥️ Central</a>
+      <button class="btn-logout" id="btn-logout" title="Sair">⎋ Sair</button>
     </div>
   </header>
 
-  <!-- Painel de alertas (dropdown) -->
-  <div class="painel-alertas hidden" id="painel-alertas">
-    <div class="alertas-header">
-      <span class="alertas-title">🔔 Notificações</span>
-      <button class="btn-limpar-alertas" id="btn-limpar-alertas">Limpar tudo</button>
+  <!-- Painel de notificações -->
+  <div class="painel-notif hidden" id="painel-notif">
+    <div class="notif-header">
+      <span class="notif-title">🔔 Notificações</span>
+      <button class="btn-notif-limpar" id="btn-limpar-notif">Limpar</button>
     </div>
-    <div id="alertas-lista"></div>
+    <div id="notif-lista"></div>
   </div>
 
-  <!-- ======================================================
-       CONTEÚDO PRINCIPAL
-  ======================================================= -->
+  <!-- MAIN -->
   <main class="container">
 
-    <!-- ── CRIAR NOVA COMANDA ── -->
-    <section style="margin-top: 16px; margin-bottom: 20px;">
+    <!-- Criar comanda -->
+    <section class="section-criar">
       <div class="section-label">Nova Comanda</div>
-      <div class="input-group">
+      <div class="criar-row">
         <div class="input-icon-wrap">
           <span class="input-icon">👤</span>
           <input
-            type="text"
-            id="input-novo-cliente"
-            class="input-field"
-            placeholder="Nome do cliente..."
-            autocomplete="off"
-            autocorrect="off"
-            spellcheck="false"
-            maxlength="60"
+            type="text" id="input-novo-cliente" class="input-field"
+            placeholder="Nome do cliente..." autocomplete="off" maxlength="60"
           />
         </div>
         <button class="btn-criar" id="btn-criar-comanda">+ Criar</button>
       </div>
     </section>
 
-    <!-- ── ABAS ── -->
+    <!-- Abas -->
     <div class="tabs">
       <button class="tab-btn active" data-aba="abertas">
         Abertas <span class="tab-count" id="tab-count-abertas">0</span>
@@ -76,56 +65,40 @@
       </button>
     </div>
 
-    <!-- ── PAINEL: ABERTAS ── -->
+    <!-- PAINEL ABERTAS -->
     <div id="painel-abertas">
-
-      <!-- Busca -->
       <div class="busca-wrap">
         <span class="busca-icon">🔍</span>
-        <input
-          type="text"
-          id="input-busca"
-          class="busca-input"
-          placeholder="Buscar por nome..."
-          autocomplete="off"
-        />
+        <input type="text" id="input-busca" class="busca-input" placeholder="Buscar por nome..." autocomplete="off" />
       </div>
 
-      <!-- Lista de comandas abertas -->
       <div class="section-label">Comandas abertas</div>
       <div id="lista-abertas"></div>
 
-      <!-- ── SEÇÃO DE PEDIDO (formulário da comanda aberta) ── -->
-      <div class="section-label" style="margin-top: 20px;">Pedido</div>
+      <!-- Seção de pedido (formulário dinâmico) -->
+      <div class="section-label mt-16" id="label-pedido">Pedido</div>
       <div class="secao-pedido" id="secao-pedido">
         <div class="pedido-placeholder">
-          <span>👆</span>
-          <p>Abra uma comanda para adicionar itens</p>
+          <span class="ph-icon">☝️</span>
+          <p>Selecione uma comanda para adicionar itens</p>
         </div>
       </div>
+    </div>
 
-    </div><!-- /painel-abertas -->
-
-    <!-- ── PAINEL: FINALIZADAS ── -->
+    <!-- PAINEL FINALIZADAS -->
     <div id="painel-finalizadas" class="hidden">
       <div class="section-label">Histórico</div>
       <div id="lista-finalizadas"></div>
-      <div style="margin-top: 12px; text-align: right;">
+      <div class="row-right mt-12">
         <button class="btn btn-ghost" id="btn-limpar-finalizadas">🗑 Limpar histórico</button>
       </div>
-    </div><!-- /painel-finalizadas -->
+    </div>
 
-    <!-- Espaço extra para scroll -->
-    <div style="height: 40px;"></div>
-
+    <div style="height:48px"></div>
   </main>
 
-  <!-- Toast container -->
   <div id="toast-container"></div>
-
-  <!-- Scripts -->
   <script src="js/core.js"></script>
   <script src="js/garcom.js"></script>
-
 </body>
 </html>
